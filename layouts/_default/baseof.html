@@ -63,6 +63,7 @@
       <button type="button" class="lightbox-next" data-next aria-label="Photo suivante">›</button>
     </dialog>
     {{ partial "mesure-audience.html" . }}
+    {{ if .Params.conversion }}{{ partial "conversion-achat.html" . }}{{ end }}
     {{ with resources.Get "js/site.js" | minify | fingerprint }}<script src="{{ .RelPermalink }}" defer></script>{{ end }}
   </body>
 </html>

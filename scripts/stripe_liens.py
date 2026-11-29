@@ -6,7 +6,7 @@
 
 Une clé de test (sk_test_, rk_test_) travaille en mode test, une clé réelle dans le compte réel.
 Le script ne touche qu'à ses propres articles et liens, et ne supprime rien : on peut le relancer sans doublons.
-Un lien existant sans facture ou avec un champ personnalisé est mis à jour, son adresse ne change pas.
+Un lien existant sans facture, avec un champ personnalisé ou une autre redirection est mis à jour, son adresse ne change pas.
 """
 import getpass
 import json
@@ -18,8 +18,10 @@ import urllib.request
 
 API = "https://api.stripe.com/v1"
 SORTIE = pathlib.Path(__file__).parent.parent / "data/stripe_liens.json"
-MERCI = "https://www.attitud.photo/merci/"
+# La page de remerciement reçoit l'identifiant de session : elle fait vérifier l'achat avant de compter la conversion Google Ads.
+MERCI = "https://www.attitud.photo/merci/?session_id={CHECKOUT_SESSION_ID}"
 REMISE = 10
+REDIRECTION = {"after_completion[type]": "redirect", "after_completion[redirect][url]": MERCI}
 FACTURE = {
     "invoice_creation[enabled]": "true",
     "invoice_creation[invoice_data][footer]": "TVA non applicable, article 293 B du CGI.",
@@ -88,8 +90,7 @@ def creer_lien(cle, identifiant, formule, forfait, remise, prix_seance, prix_dep
     donnees = {
         "line_items[0][price]": prix_seance,
         "line_items[0][quantity]": 1,
-        "after_completion[type]": "redirect",
-        "after_completion[redirect][url]": MERCI,
+        **REDIRECTION,
         "metadata[cle]": identifiant,
         **FACTURE,
     }
@@ -126,8 +127,9 @@ def creer_tout(cle):
                     print("Lien créé :", identifiant)
                 else:
                     url = lien["url"]
-                    if not lien.get("invoice_creation", {}).get("enabled") or lien.get("custom_fields"):
-                        stripe(cle, "POST", "/payment_links/" + lien["id"], {**FACTURE, "custom_fields": ""})
+                    redirection = ((lien.get("after_completion") or {}).get("redirect") or {}).get("url")
+                    if not lien.get("invoice_creation", {}).get("enabled") or lien.get("custom_fields") or redirection != MERCI:
+                        stripe(cle, "POST", "/payment_links/" + lien["id"], {**FACTURE, **REDIRECTION, "custom_fields": ""})
                         print("Lien mis à jour :", identifiant)
                 colonne[str(forfait)] = url
     return resultat

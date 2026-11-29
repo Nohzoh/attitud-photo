@@ -2,6 +2,7 @@
 title: "Merci pour votre commande"
 description: "Confirmation de commande d'un bon cadeau ATTI-TUD Photo."
 layout: "legal"
+conversion: true
 noindex: true
 sitemap:
   disable: true
