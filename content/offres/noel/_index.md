@@ -1,5 +1,7 @@
 ---
 title: "Pour Noël"
+# Titre affiché en haut de la page (le titre court reste sur les cartes des offres).
+titre_h1: "Offrez une séance photo pour Noël"
 titre_seo: "Bon cadeau séance photo pour Noël à Fontenay-sous-Bois"
 sous_titre: "Une séance photo à glisser sous le sapin."
 description: "Offrez une séance photo pour Noël à Fontenay-sous-Bois : bon cadeau payable en ligne, envoyé par e-mail sous 48 h et valable 12 mois."
