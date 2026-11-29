@@ -1,0 +1,53 @@
+{{/* Conversion Google Ads d'un achat de bon cadeau, sur la page /merci/ (front matter : conversion: true).
+     Stripe y renvoie avec ?session_id=… ; le vérificateur Cloudflare (cloudflare/verification-achat.js) confirme
+     auprès de Stripe que la session est payée et que c'est un bon cadeau, et donne le montant réellement payé.
+     La conversion part seulement si le visiteur a accepté les cookies (même après coup, depuis le bandeau),
+     pour un paiement réel, une seule fois par session. Un achat en mode test l'affiche sans rien envoyer.
+     hugo.toml : params.verification_achat (adresse du vérificateur) et params.ads_conversion. */}}
+{{ with site.Params.verification_achat }}
+<p class="achat-test" data-achat-test hidden></p>
+<script>
+  (function () {
+    const verificateur = {{ . }};
+    const destination = {{ site.Params.ads_conversion }};
+    const session = new URLSearchParams(location.search).get('session_id');
+    if (!session || !/^cs_(live|test)_/.test(session)) return;
+    const memoire = 'conversions-envoyees';
+    let achat = null;
+
+    const dejaEnvoyee = () => {
+      try { return (JSON.parse(localStorage.getItem(memoire)) || []).includes(achat.transaction_id); } catch (e) { return false; }
+    };
+    const noter = () => {
+      try {
+        const liste = (JSON.parse(localStorage.getItem(memoire)) || []).slice(-20);
+        localStorage.setItem(memoire, JSON.stringify(liste.concat(achat.transaction_id)));
+      } catch (e) {}
+    };
+    const envoyer = () => {
+      if (!achat || !achat.livemode || !window.mesureAcceptee || !window.mesureAcceptee() || dejaEnvoyee()) return;
+      gtag('event', 'conversion', { send_to: destination, value: achat.value, currency: achat.currency, transaction_id: achat.transaction_id });
+      gtag('event', 'purchase', { transaction_id: achat.transaction_id, value: achat.value, currency: achat.currency, items: [{ item_name: 'Bon cadeau' }] });
+      noter();
+    };
+
+    fetch(verificateur + '?session_id=' + encodeURIComponent(session))
+      .then((reponse) => reponse.json())
+      .then((donnees) => {
+        if (!donnees.ok) return;
+        achat = donnees;
+        if (!achat.livemode) {
+          const note = document.querySelector('[data-achat-test]');
+          note.textContent = 'Mode test Stripe : achat vérifié (' + achat.value.toLocaleString('fr-FR') + ' ' + achat.currency + '), conversion non envoyée à Google Ads.';
+          note.hidden = false;
+          const texte = document.querySelector('main .prose');
+          if (texte) texte.before(note);
+          return;
+        }
+        envoyer();
+      })
+      .catch(() => {});
+    document.addEventListener('mesure-acceptee', envoyer);
+  })();
+</script>
+{{ end }}
