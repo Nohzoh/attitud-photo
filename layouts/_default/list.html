@@ -1,7 +1,20 @@
 {{ define "main" }}
+{{/* Une offre du moment (pas la page qui les liste) : souvent la destination d'une annonce. Le haut de page reprend
+     donc la promesse de l'annonce (remise et prix de départ, calculés depuis data/bon_cadeau.yaml) et mène au calculateur. */}}
+{{ $offre := and (eq .Section "offres") .Params.calculateur .Params.remise }}
 <header class="page-header">
-  <h1>{{ .Title }}</h1>
-  {{ with .Params.sous_titre }}<p class="lead">{{ . }}</p>{{ end }}
+  <h1>{{ .Params.titre_h1 | default .Title }}</h1>
+  {{ if $offre }}
+    {{ with index hugo.Data.bon_cadeau.personnes 0 }}
+      {{ $prix := .prix }}
+      {{ $remise := int (math.Round (div (mul $prix $.Params.remise) 100.0)) }}
+      <p class="accroche">−{{ $.Params.remise }} % : dès {{ sub $prix $remise }} € au lieu de {{ $prix }} €</p>
+    {{ end }}
+    {{ with .Params.presentation }}<p class="lead">{{ . }}</p>{{ end }}
+    <p class="header-action"><a class="button" href="#composer">Choisir mon bon cadeau</a></p>
+  {{ else }}
+    {{ with .Params.sous_titre }}<p class="lead">{{ . }}</p>{{ end }}
+  {{ end }}
 </header>
 
 {{ $cover := and (not .Params.galerie) (partial "cover.html" .) }}
@@ -17,6 +30,15 @@
   {{ range sort ($.Resources.ByType "image") "Name" }}{{ if and (ne .Name $cover.Name) (not (in ($.Params.hors_galerie | default slice) .Name)) }}{{ $autres = $autres | append . }}{{ end }}{{ end }}
   {{ with $autres }}<section class="section-block">{{ partial "gallery-grid.html" (dict "page" $ "images" . "class" "gallery-colonnes") }}</section>{{ end }}
 {{ end }}
+
+{{/* « apercu_portraits » : quelques photos de la rubrique Portraits, pour qui découvre la photographe par une annonce. */}}
+{{ with .Params.apercu_portraits }}{{ $n := . }}{{ with site.GetPage "/portraits" }}
+<section class="section-block">
+  <h2>Quelques portraits</h2>
+  {{ partial "gallery-grid.html" (dict "page" . "images" (first $n (sort (.Resources.ByType "image") "Name")) "class" "gallery-apercu") }}
+  <p class="more-link"><a href="{{ .RelPermalink }}">Voir tous les portraits</a>{{ with site.Params.contact.reviews_url }} · <a href="{{ . }}" rel="noopener">Les avis clients sur Google</a>{{ end }}</p>
+</section>
+{{ end }}{{ end }}
 
 {{ partial "calculateur.html" . }}
 {{ partial "offres.html" . }}

@@ -124,7 +124,7 @@
 
   form.addEventListener('change', calculer);
   form.addEventListener('submit', (evenement) => evenement.preventDefault());
-  champ.addEventListener('focus', chargerCommunes);
+  champ.addEventListener('focus', () => { chargerCommunes(); champ.select(); });
   champ.addEventListener('input', () => { commune = null; afficherListe(); calculer(); });
   champ.addEventListener('blur', fermerListe);
   champ.addEventListener('keydown', (evenement) => {
@@ -140,5 +140,11 @@
   payer.addEventListener('click', (evenement) => {
     if (!lien) evenement.preventDefault();
   });
+  // Le studio d'avance : le prix total et le bouton de paiement sont prêts sans rien saisir.
+  const defaut = tarifs.ville_defaut;
+  if (defaut && !champ.value) {
+    commune = { ...defaut, cle: normaliser(defaut.nom) };
+    champ.value = defaut.nom + ' (' + defaut.cp + ')';
+  }
   calculer();
 })();

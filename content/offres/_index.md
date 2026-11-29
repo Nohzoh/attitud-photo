@@ -10,6 +10,9 @@ cta_titre: "Une idée de séance sur mesure ?"
 cascade:
   calculateur: true
   remise: 10
+  # Haut de page des offres (destination des annonces) : qui est la photographe, et où.
+  presentation: "Photographe portraitiste à Fontenay-sous-Bois, près de Paris."
+  apercu_portraits: 4
   cta_titre: "Plus de 5 personnes, ou une idée sur mesure ?"
   cta_texte: "Un thème, un lieu, une occasion particulière : écrivez-moi, nous préparerons un bon cadeau personnalisé."
 ---

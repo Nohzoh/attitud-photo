@@ -7,6 +7,9 @@ personnes:
   - { label: "3 à 5", prix: 280, photos: 30 }
 # Marge en % ajoutée aux temps de trajet de assets/data/trajets.json, calculés sans trafic.
 marge_trajet: 30
+# Ville choisie d'avance (le studio), pour que le prix et le bouton de paiement s'affichent sans rien saisir.
+# Mêmes nom, code postal et minutes que dans assets/data/trajets.json.
+ville_defaut: { nom: "Fontenay-sous-Bois", cp: "94120", minutes: 2 }
 # Mêmes seuils que la page Frais de déplacement ; au-delà du dernier, sur devis.
 deplacement:
   - { max: 20, prix: 0 }
