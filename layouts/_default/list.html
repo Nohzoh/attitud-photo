@@ -31,13 +31,19 @@
   {{ with $autres }}<section class="section-block">{{ partial "gallery-grid.html" (dict "page" $ "images" . "class" "gallery-colonnes") }}</section>{{ end }}
 {{ end }}
 
-{{/* « apercu_portraits » : quelques photos de la rubrique Portraits, pour qui découvre la photographe par une annonce. */}}
-{{ with .Params.apercu_portraits }}{{ $n := . }}{{ with site.GetPage "/portraits" }}
+{{/* « apercu_portraits » : quelques photos carrées de la sélection de l'accueil (content/selection), pour qui découvre
+     la photographe par une annonce. */}}
+{{ with .Params.apercu_portraits }}{{ $fichiers := . }}{{ with site.GetPage "/selection" }}
+  {{ $sel := . }}
+  {{ $images := slice }}
+  {{ range $fichiers }}{{ with $sel.Resources.Get . }}{{ $images = $images | append . }}{{ end }}{{ end }}
+  {{ with $images }}
 <section class="section-block">
   <h2>Quelques portraits</h2>
-  {{ partial "gallery-grid.html" (dict "page" . "images" (first $n (sort (.Resources.ByType "image") "Name")) "class" "gallery-apercu") }}
-  <p class="more-link"><a href="{{ .RelPermalink }}">Voir tous les portraits</a>{{ with site.Params.contact.reviews_url }} · <a href="{{ . }}" rel="noopener">Les avis clients sur Google</a>{{ end }}</p>
+  {{ partial "gallery-grid.html" (dict "page" $ "images" . "class" "gallery-apercu") }}
+  <p class="more-link">{{ with site.GetPage "/portraits" }}<a href="{{ .RelPermalink }}">Voir tous les portraits</a>{{ end }}{{ with site.Params.contact.reviews_url }} · <a href="{{ . }}" rel="noopener">Les avis clients sur Google</a>{{ end }}</p>
 </section>
+  {{ end }}
 {{ end }}{{ end }}
 
 {{ partial "calculateur.html" . }}

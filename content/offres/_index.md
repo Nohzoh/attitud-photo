@@ -12,7 +12,8 @@ cascade:
   remise: 10
   # Haut de page des offres (destination des annonces) : qui est la photographe, et où.
   presentation: "Photographe portraitiste à Fontenay-sous-Bois, près de Paris."
-  apercu_portraits: 4
+  # Photos de content/selection (carrées) : solo, duo, famille, senior.
+  apercu_portraits: ["03.jpg", "05.jpg", "07.jpg", "13.jpg"]
   cta_titre: "Plus de 5 personnes, ou une idée sur mesure ?"
   cta_texte: "Un thème, un lieu, une occasion particulière : écrivez-moi, nous préparerons un bon cadeau personnalisé."
 ---

@@ -128,7 +128,7 @@ a.illustre-photo { display: block; aspect-ratio: var(--ratio); overflow: hidden;
 /* Aperçu compact (offres du moment) : 2 colonnes sur mobile, 4 sur grand écran, pour garder le calculateur proche. */
 .gallery-apercu { display: grid; grid-template-columns: repeat(2, 1fr); gap: .75rem; }
 .gallery-apercu::after { content: none; }
-.gallery-apercu .gallery-item { aspect-ratio: 4 / 5; border-radius: var(--radius); }
+.gallery-apercu .gallery-item { aspect-ratio: 1; border-radius: var(--radius); }
 @media (min-width: 800px) { .gallery-apercu { grid-template-columns: repeat(4, 1fr); } }
 .gallery-apercu + .more-link { margin-top: .75rem; }
 @media (max-width: 520px) { .gallery-item { flex-basis: 100%; } }
