@@ -1,0 +1,84 @@
+name: Périmètre
+
+# Garde-fou : une pull request ne peut être fusionnée sans la relecture de Thomas
+# que si elle se limite aux textes et aux photos de content/.
+# Tout le reste (.github/, hugo.toml, layouts/, assets/, data/, static/, scripts/,
+# pages légales, page de remerciement, HTML actif dans les textes, suppression de pages)
+# fait échouer cette vérification, qui doit être obligatoire sur main.
+#
+# pull_request_target : c'est la version de main de ce fichier qui s'exécute,
+# une pull request ne peut donc pas modifier la vérification qui la contrôle.
+# Le code de la pull request n'est jamais récupéré ni exécuté : seule la liste
+# des fichiers et des lignes modifiées est lue par l'API.
+
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, edited, ready_for_review]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  perimetre:
+    name: Périmètre
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Vérifier les fichiers modifiés
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          set -euo pipefail
+          page=1
+          : > fichiers.json
+          while :; do
+            lot=$(gh api "repos/${GITHUB_REPOSITORY}/pulls/${PR}/files?per_page=100&page=${page}")
+            [ "$(jq length <<< "$lot")" -eq 0 ] && break
+            jq -c '.[]' <<< "$lot" >> fichiers.json
+            page=$((page + 1))
+          done
+
+          problemes=()
+          while IFS= read -r f; do
+            nom=$(jq -r .filename <<< "$f")
+            etat=$(jq -r .status <<< "$f")
+            ancien=$(jq -r '.previous_filename // ""' <<< "$f")
+            for chemin in "$nom" "$ancien"; do
+              [ -z "$chemin" ] && continue
+              case "$chemin" in
+                content/cgv/*|content/mentions-legales/*|content/droits-utilisation/*|content/merci/*)
+                  problemes+=("$chemin : page légale ou de paiement") ; continue ;;
+                content/*.md|content/*.jpg|content/*.jpeg|content/*.JPG|content/*.JPEG|content/*.png|content/*.PNG|content/*.webp)
+                  ;;
+                *)
+                  problemes+=("$chemin : hors des textes et photos de content/") ; continue ;;
+              esac
+            done
+            if [ "$etat" = "removed" ] && [[ "$nom" == *.md ]]; then
+              problemes+=("$nom : suppression d'une page")
+            fi
+            if [[ "$nom" == *.md ]]; then
+              ajouts=$(jq -r '.patch // ""' <<< "$f" | grep '^+' | grep -v '^+++' || true)
+              if grep -Eiq '<(script|iframe|object|embed|form|style|link|meta|base|svg)\b|javascript:|\bon[a-z]+[[:space:]]*=' <<< "$ajouts"; then
+                problemes+=("$nom : HTML actif (script, iframe, formulaire…)")
+              fi
+              if grep -Eq '^\+[[:space:]]*(url|aliases|layout|type|outputs|cascade|build|_build|sitemap|noindex)[[:space:]]*[:=]' <<< "$ajouts"; then
+                problemes+=("$nom : paramètre de structure dans l'en-tête de la page")
+              fi
+              if [ "$(jq -r '.patch == null' <<< "$f")" = "true" ] && [ "$etat" != "removed" ]; then
+                problemes+=("$nom : modification trop grande pour être vérifiée")
+              fi
+            fi
+          done < fichiers.json
+
+          if [ "${#problemes[@]}" -gt 0 ]; then
+            {
+              echo "### Relecture de Thomas nécessaire"
+              echo
+              printf -- '- %s\n' "${problemes[@]}"
+            } >> "$GITHUB_STEP_SUMMARY"
+            printf '::error::%s\n' "${problemes[@]}"
+            exit 1
+          fi
+          echo "Modification limitée aux textes et photos de content/." >> "$GITHUB_STEP_SUMMARY"
