@@ -1,0 +1,103 @@
+name: Préversion des modifications
+
+# Chaque pull request est construite et publiée dans le dépôt Nohzoh/attitud-preview,
+# dans un dossier pr-<numéro>/ servi par GitHub Pages. Le dossier est retiré
+# quand la pull request est fusionnée ou fermée.
+# Prérequis : la clé privée d'une deploy key (accès en écriture) de attitud-preview,
+# enregistrée ici dans le secret PREVIEW_DEPLOY_KEY.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, closed]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: preview-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  HUGO_VERSION: 0.167.0
+  PREVIEW_REPO: Nohzoh/attitud-preview
+  PREVIEW_URL: https://nohzoh.github.io/attitud-preview
+  PR: ${{ github.event.pull_request.number }}
+
+jobs:
+  preview:
+    # Les pull requests venant d'un fork n'ont pas accès au secret : on les ignore.
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Récupérer le dépôt
+        if: github.event.action != 'closed'
+        uses: actions/checkout@v6
+
+      - name: Installer Hugo
+        if: github.event.action != 'closed'
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: ${{ env.HUGO_VERSION }}
+          extended: true
+
+      - name: Cache des images traitées
+        if: github.event.action != 'closed'
+        uses: actions/cache/restore@v6
+        with:
+          path: resources/_gen
+          key: hugo-resources-${{ env.HUGO_VERSION }}-${{ github.sha }}
+          restore-keys: hugo-resources-${{ env.HUGO_VERSION }}-
+
+      # Environnement « preview » : pas de mesure d'audience, et pages en noindex.
+      - name: Construire la préversion
+        if: github.event.action != 'closed'
+        run: hugo --minify --environment preview --baseURL "${PREVIEW_URL}/pr-${PR}/" --destination "${RUNNER_TEMP}/site"
+
+      - name: Publier ou retirer la préversion
+        env:
+          DEPLOY_KEY: ${{ secrets.PREVIEW_DEPLOY_KEY }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          set -euo pipefail
+          if [ -z "${DEPLOY_KEY}" ]; then
+            echo "::warning::Secret PREVIEW_DEPLOY_KEY absent : préversion non publiée."
+            exit 0
+          fi
+          mkdir -p ~/.ssh
+          echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" >> ~/.ssh/known_hosts
+          eval "$(ssh-agent -s)"
+          ssh-add - <<< "${DEPLOY_KEY}"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          # L'historique est réécrit à chaque fois (un seul commit) pour garder le dépôt léger.
+          # Si une autre préversion a été publiée entre-temps, on recommence.
+          for essai in 1 2 3 4 5; do
+            rm -rf "${RUNNER_TEMP}/depot"
+            git clone --depth 1 --branch main "git@github.com:${PREVIEW_REPO}.git" "${RUNNER_TEMP}/depot"
+            cd "${RUNNER_TEMP}/depot"
+            base=$(git rev-parse HEAD)
+            rm -rf "pr-${PR}"
+            if [ "${ACTION}" != "closed" ]; then
+              cp -r "${RUNNER_TEMP}/site" "pr-${PR}"
+            fi
+            git checkout -q --orphan publication
+            git add -A
+            git commit -q -m "Préversion pr-${PR} (${ACTION})" || true
+            if git push --force-with-lease="main:${base}" origin publication:main; then
+              exit 0
+            fi
+            cd "${RUNNER_TEMP}"
+            sleep $((essai * 10))
+          done
+          echo "::error::Publication de la préversion impossible après 5 essais."
+          exit 1
+
+      - name: Donner le lien dans la pull request
+        if: github.event.action == 'opened' || github.event.action == 'reopened'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
+            -f body="Préversion : ${PREVIEW_URL}/pr-${PR}/ (mise à jour à chaque modification, en ligne une à deux minutes après la fin de ce workflow)."
