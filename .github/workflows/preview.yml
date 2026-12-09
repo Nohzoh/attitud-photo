@@ -95,9 +95,15 @@ jobs:
           exit 1
 
       - name: Donner le lien dans la pull request
-        if: github.event.action == 'opened' || github.event.action == 'reopened'
+        if: github.event.action != 'closed'
         env:
           GH_TOKEN: ${{ github.token }}
+          HAS_KEY: ${{ secrets.PREVIEW_DEPLOY_KEY != '' }}
         run: |
+          [ "${HAS_KEY}" = "true" ] || exit 0
+          # Un seul commentaire par pull request.
+          if gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments?per_page=100" --jq '.[].body' | grep -q "^Préversion : "; then
+            exit 0
+          fi
           gh api "repos/${GITHUB_REPOSITORY}/issues/${PR}/comments" \
             -f body="Préversion : ${PREVIEW_URL}/pr-${PR}/ (mise à jour à chaque modification, en ligne une à deux minutes après la fin de ce workflow)."
