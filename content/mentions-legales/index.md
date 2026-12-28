@@ -33,7 +33,7 @@ Ce site utilise Google Analytics et Google Ads (Google Ireland Limited), **uniqu
 
 Si vous acceptez :
 
-- Google Analytics compte les visites. Il dépose des cookies (`_ga`) et reçoit les pages consultées, la provenance de la visite, le type d'appareil et une adresse IP tronquée.
+- Google Analytics compte les visites. Il dépose des cookies (`_ga`) et reçoit les pages consultées, les clics sur les moyens de contact de la page Mariage civil, la provenance de la visite, le type d'appareil et une adresse IP tronquée.
 - Google Ads mesure l'efficacité des publicités du site. Si vous êtes arrivé par une annonce Google, un cookie (`_gcl_…`) garde la trace de ce clic. Après l'achat d'un bon cadeau, Google Ads reçoit le montant payé et le numéro de la session de paiement, sans votre nom ni votre e-mail. Ces données ne servent pas à vous montrer des publicités personnalisées.
 
 Ces cookies durent 13 mois au plus. Les données servent uniquement à des statistiques de fréquentation et de performance des annonces. Elles peuvent être traitées par Google aux États-Unis, dans le cadre du Data Privacy Framework. Votre choix est gardé 6 mois dans votre navigateur. Vous pouvez en changer à tout moment avec le lien « Cookies » en bas de chaque page.
