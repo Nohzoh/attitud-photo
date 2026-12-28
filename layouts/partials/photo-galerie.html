@@ -1,0 +1,6 @@
+{{/* Une photo d'une galerie, désignée par son chemin (« /mariages/pauline/04.jpg »), sans la copier.
+     Une photo renommée ou retirée arrête la construction, plutôt que de laisser un trou dans la page. */}}
+{{ $photo := false }}
+{{ with site.GetPage (path.Dir .) }}{{ $photo = .Resources.Get (path.Base $) }}{{ end }}
+{{ if not $photo }}{{ errorf "photo-galerie : photo %q introuvable" . }}{{ end }}
+{{ return $photo }}

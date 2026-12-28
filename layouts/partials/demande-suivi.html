@@ -1,0 +1,15 @@
+{{/* Compte un clic vers un moyen de contact (data-demande) comme une demande : événement GA4 « generate_lead »,
+     à importer dans Google Ads. Rien n'est envoyé sans l'accord du visiteur, et une seule fois par moyen et par visite. */}}
+<script>
+  (function () {
+    const comptes = new Set();
+    document.querySelectorAll('[data-demande]').forEach((lien) => {
+      lien.addEventListener('click', () => {
+        const moyen = lien.dataset.demande;
+        if (comptes.has(moyen) || !window.mesureAcceptee || !window.mesureAcceptee()) return;
+        comptes.add(moyen);
+        gtag('event', 'generate_lead', { method: moyen, page: location.pathname });
+      });
+    });
+  })();
+</script>

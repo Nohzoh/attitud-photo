@@ -1,0 +1,71 @@
+{{ define "main" }}
+{{/* Page d'arrivée d'une annonce (content/mariage-civil) : la promesse, le prix et le contact dès le premier écran.
+     Le prix et la durée viennent de la première formule de la rubrique Mariages, pour n'être écrits qu'une fois.
+     Chaque lien « data-demande » (téléphone, SMS, formulaire, e-mail) compte comme une demande : voir demande-suivi.html. */}}
+{{ $c := site.Params.contact }}
+{{ $rubrique := site.GetPage "/mariages" }}
+{{ $formule := index $rubrique.Params.offres 0 }}
+<header class="page-header">
+  <h1>{{ .Title }}</h1>
+  <p class="accroche accroche-prix">{{ $formule.duree }}, {{ $formule.prix }}</p>
+  {{ with .Params.sous_titre }}<p class="lead">{{ . }}</p>{{ end }}
+  <p class="header-action header-actions">
+    <a class="button" href="#demande">Vérifier ma date</a>
+    <a class="button button-contour" href="tel:{{ $c.phone_intl }}" data-demande="telephone">Appeler le {{ $c.phone }}</a>
+  </p>
+</header>
+
+{{ with .Params.couverture_galerie }}{{ with partial "photo-galerie.html" . }}
+<div class="page-cover"{{ with $.Params.couverture_position }} style="--position: {{ . | safeCSS }}"{{ end }}>{{ partial "picture.html" (dict "img" . "alt" $.Params.couverture_alt "eager" true) }}</div>
+{{ end }}{{ end }}
+
+<div class="prose">{{ .Content }}</div>
+
+{{ with .Params.moments }}
+<section class="section-block">
+  <h2>{{ $.Params.moments_titre }}</h2>
+  <div class="offers">
+    {{ range . }}<article class="offer"><h3>{{ .titre }}</h3><p class="moment-texte">{{ .texte }}</p></article>{{ end }}
+  </div>
+</section>
+{{ end }}
+
+{{ $images := slice }}
+{{ range .Params.photos }}{{ $images = $images | append (partial "photo-galerie.html" .) }}{{ end }}
+{{ with $images }}
+<section class="section-block">
+  <h2>Quelques mariages</h2>
+  {{ partial "gallery-grid.html" (dict "page" $rubrique "images" . "class" "gallery-apercu") }}
+  <p class="more-link"><a href="{{ $rubrique.RelPermalink }}">Voir les mariages en entier</a>{{ with $c.reviews_url }} · <a href="{{ . }}" rel="noopener">Les avis clients sur Google</a>{{ end }}</p>
+</section>
+{{ end }}
+
+{{ partial "temoignages.html" (dict "rubrique" "mariages" "titre" "Ils en parlent") }}
+{{ partial "offres.html" $rubrique }}
+
+{{ with .Params.etapes }}
+<section class="section-block">
+  <h2>{{ $.Params.etapes_titre }}</h2>
+  <ol class="etapes">{{ range . }}<li>{{ . }}</li>{{ end }}</ol>
+</section>
+{{ end }}
+
+{{ with .Params.questions }}
+<section class="section-block">
+  <h2>{{ $.Params.questions_titre }}</h2>
+  {{ range . }}<details class="question"><summary>{{ .question }}</summary>{{ .reponse | $.RenderString (dict "display" "block") }}</details>{{ end }}
+</section>
+{{ end }}
+
+<section class="cta" id="demande">
+  <p class="cta-title">{{ .Params.demande_titre }}</p>
+  {{ with .Params.demande_texte }}<div class="cta-text"><p>{{ . }}</p></div>{{ end }}
+  <div class="contact-grid">
+    <a class="contact-card" href="tel:{{ $c.phone_intl }}" data-demande="telephone"><span class="contact-label">Téléphone</span>{{ $c.phone }}</a>
+    {{ with .Params.sms }}<a class="contact-card" href="{{ printf "sms:%s?&body=%s" $c.phone_intl (replace (urlquery .) "+" "%20") | safeURL }}" data-demande="sms"><span class="contact-label">SMS</span>Message déjà rédigé</a>{{ end }}
+    {{ with $c.form_url }}<a class="contact-card" href="{{ . }}" rel="noopener" data-demande="formulaire"><span class="contact-label">Formulaire</span>Décrire mon mariage</a>{{ end }}
+    <a class="contact-card" href="mailto:{{ $c.email }}?subject=Mariage%20civil" data-demande="email"><span class="contact-label">E-mail</span>{{ $c.email }}</a>
+  </div>
+</section>
+{{ partial "demande-suivi.html" . }}
+{{ end }}

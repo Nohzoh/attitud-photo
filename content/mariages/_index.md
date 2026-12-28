@@ -36,3 +36,5 @@ Un mariage est fait de grands moments, bien sûr, mais aussi de tout ce qui se p
 ## Présente, mais discrète
 
 L'idée n'est pas de transformer votre journée en séance photo. Je me fais discrète pour saisir la journée telle qu'elle se vit, cérémonie civile, religieuse ou laïque.
+
+Vous vous mariez à la mairie ? [Le reportage de mariage civil, en deux heures](../mariage-civil/)
